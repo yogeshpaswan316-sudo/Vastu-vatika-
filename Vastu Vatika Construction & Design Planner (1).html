@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vastu Vatika: Interactive Vastu Garden Planner & Consultant</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f7f9f6;
+        }
+        h1, h2, h3, .vastu-title {
+            font-family: 'Cinzel', serif;
+        }
+        .vastu-grid-cell {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .vastu-grid-cell:hover {
+            transform: scale(1.02);
+            z-index: 10;
+        }
+        .element-glow-water { box-shadow: 0 0 15px rgba(56, 189, 248, 0.4) inset; }
+        .element-glow-fire { box-shadow: 0 0 15px rgba(248, 113, 113, 0.4) inset; }
+        .element-glow-earth { box-shadow: 0 0 15px rgba(234, 179, 8, 0.4) inset; }
+        .element-glow-air { box-shadow: 0 0 15px rgba(74, 222, 128, 0.4) inset; }
+        .element-glow-space { box-shadow: 0 0 15px rgba(168, 85, 247, 0.4) inset; }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-emerald-950 text-white shadow-md border-b border-emerald-800">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-amber-500 text-emerald-950 p-2.5 rounded-full shadow-lg border border-amber-300">
+                    <i data-lucide="compass" class="w-8 h-8 animate-spin-slow"></i>
+                </div>
+                <div>
+                    <h1 class="text-2xl md:text-3xl font-bold tracking-wide text-amber-100">VASTU VATIKA</h1>
+                    <p class="text-xs text-emerald-300 tracking-widest uppercase font-semibold">Sacred Landscape Planner & Builder</p>
+                </div>
+            </div>
+            
+            <div class="flex flex-wrap items-center gap-4">
+                <!-- Vastu Score Display -->
+                <div class="bg-emerald-900/60 border border-emerald-700 rounded-xl p-2 px-4 flex items-center gap-3">
+                    <div class="text-right">
+                        <span class="block text-[10px] text-emerald-300 uppercase tracking-widest font-bold">Vastu Score</span>
+                        <div class="flex items-baseline gap-1">
+                            <span id="score-value" class="text-2xl font-extrabold text-amber-400">100</span>
+                            <span class="text-xs text-emerald-400">/ 100</span>
+                        </div>
+                    </div>
+                    <div class="w-12 h-12 rounded-full border-4 border-amber-500/30 flex items-center justify-center relative overflow-hidden" id="score-ring">
+                        <span id="score-emoji" class="text-lg">🌸</span>
+                    </div>
+                </div>
+
+                <button id="btn-guide" class="bg-amber-500 hover:bg-amber-400 text-emerald-950 px-4 py-2.5 rounded-lg font-bold text-sm transition flex items-center gap-2 shadow-md">
+                    <i data-lucide="book-open" class="w-4 h-4"></i> Vastu Guide
+                </button>
+                <button id="btn-reset" class="bg-emerald-800 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-lg font-semibold text-sm transition flex items-center gap-2">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset Garden
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="flex-grow max-w-7xl w-full mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Left Sidebar: Elements & Catalog -->
+        <aside class="lg:col-span-3 flex flex-col gap-6">
+            <!-- Selector Category Tabs -->
+            <div class="bg-white rounded-xl shadow-md border border-emerald-100 p-4">
+                <h3 class="font-bold text-emerald-900 border-b border-slate-100 pb-2 mb-3 text-sm tracking-wide uppercase flex items-center gap-2">
+                    <i data-lucide="leaf" class="text-emerald-600 w-4 h-4"></i> Choose Elements
+                </h3>
+                
+                <div class="grid grid-cols-2 gap-1 mb-4 bg-emerald-50 p-1 rounded-lg">
+                    <button id="tab-plants" class="cat-tab px-3 py-1.5 text-xs font-semibold rounded-md transition bg-emerald-700 text-white">Plants & Herbs</button>
+                    <button id="tab-structures" class="cat-tab px-3 py-1.5 text-xs font-semibold rounded-md transition text-slate-600 hover:bg-white/50">Water & Structures</button>
+                </div>
+
+                <!-- Plants Catalog -->
+                <div id="catalog-plants" class="space-y-2.5 max-h-[400px] overflow-y-auto pr-1">
+                    <!-- Loaded dynamically by Javascript -->
+                </div>
+
+                <!-- Structures Catalog -->
+                <div id="catalog-structures" class="space-y-2.5 max-h-[400px] overflow-y-auto pr-1 hidden">
+                    <!-- Loaded dynamically by Javascript -->
+                </div>
+            </div>
+
+            <!-- Elements Map Legend -->
+            <div class="bg-emerald-950 text-white rounded-xl shadow-md p-4 border border-emerald-800">
+                <h3 class="font-bold text-amber-200 text-xs tracking-wider uppercase mb-3 flex items-center gap-2">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i> Pancha Bhootas (Elements)
+                </h3>
+                <div class="grid grid-cols-2 gap-2 text-[11px]">
+                    <div class="flex items-center gap-2 bg-sky-950/50 p-2 rounded border border-sky-900/50">
+                        <span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span>
+                        <div>
+                            <span class="font-bold block text-sky-200">Apas (Water)</span>
+                            <span class="text-slate-400">North-East (NE)</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 bg-red-950/50 p-2 rounded border border-red-900/50">
+                        <span class="w-2.5 h-2.5 rounded-full bg-red-400 inline-block"></span>
+                        <div>
+                            <span class="font-bold block text-red-200">Agni (Fire)</span>
+                            <span class="text-slate-400">South-East (SE)</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 bg-amber-950/50 p-2 rounded border border-amber-900/50">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
+                        <div>
+                            <span class="font-bold block text-amber-200">Prithvi (Earth)</span>
+                            <span class="text-slate-400">South-West (SW)</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 bg-emerald-950/50 p-2 rounded border border-emerald-900/50">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span>
+                        <div>
+                            <span class="font-bold block text-emerald-200">Vayu (Air)</span>
+                            <span class="text-slate-400">North-West (NW)</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-2.5 p-2 bg-purple-950/40 rounded border border-purple-900/50 text-center text-[10px]">
+                    <span class="w-2 h-2 rounded-full bg-purple-400 inline-block mr-1"></span>
+                    <strong class="text-purple-200">Akasha (Space):</strong> Center (Brahmasthan) - Keep open & light
+                </div>
+            </div>
+        </aside>
+
+        <!-- Center Stage: Interactive 9x9 Vastu Garden Grid -->
+        <main class="lg:col-span-6 flex flex-col gap-4">
+            
+            <!-- Grid Control Options -->
+            <div class="bg-white rounded-xl shadow-md border border-emerald-100 p-3 px-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div class="flex items-center gap-2 font-medium text-slate-700">
+                    <span class="font-bold text-emerald-900">Interactive Vastu Purusha Mandala (9x9)</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <label class="flex items-center gap-1.5 cursor-pointer select-none">
+                        <input type="checkbox" id="toggle-zones" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" checked>
+                        <span>Show Element Zones</span>
+                    </label>
+                    <label class="flex items-center gap-1.5 cursor-pointer select-none">
+                        <input type="checkbox" id="toggle-mandala" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+                        <span>Purusha Outline</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- The Grid Canvas Viewport -->
+            <div class="bg-slate-100 rounded-2xl shadow-xl border-4 border-slate-200/80 p-4 md:p-6 relative flex flex-col items-center justify-center">
+                
+                <!-- Direction Markers Outer Ring -->
+                <div class="absolute inset-0 pointer-events-none flex flex-col justify-between p-2 font-bold text-xs text-slate-500">
+                    <!-- North & South -->
+                    <div class="w-full flex justify-between px-16">
+                        <div class="text-center"><span class="bg-emerald-950 text-white px-2 py-0.5 rounded shadow text-[10px]">NW</span></div>
+                        <div class="text-center text-red-600"><span class="bg-red-50 px-2 py-0.5 rounded shadow border border-red-200 text-[11px] font-black">NORTH (Soma)</span></div>
+                        <div class="text-center"><span class="bg-emerald-950 text-white px-2 py-0.5 rounded shadow text-[10px]">NE</span></div>
+                    </div>
+                    <!-- East & West Middle Row -->
+                    <div class="w-full flex justify-between items-center px-2">
+                        <div class="text-left text-slate-700"><span class="bg-white px-2 py-0.5 rounded shadow border border-slate-200 text-[11px] font-black">WEST (Varuna)</span></div>
+                        <div class="text-right text-slate-700"><span class="bg-white px-2 py-0.5 rounded shadow border border-slate-200 text-[11px] font-black">EAST (Aditya)</span></div>
+                    </div>
+                    <!-- South-West & South-East -->
+                    <div class="w-full flex justify-between px-16">
+                        <div class="text-center"><span class="bg-emerald-950 text-white px-2 py-0.5 rounded shadow text-[10px]">SW</span></div>
+                        <div class="text-center text-slate-700"><span class="bg-white px-2 py-0.5 rounded shadow border border-slate-200 text-[11px] font-black">SOUTH (Yama)</span></div>
+                        <div class="text-center"><span class="bg-emerald-950 text-white px-2 py-0.5 rounded shadow text-[10px]">SE</span></div>
+                    </div>
+                </div>
+
+                <!-- Real Interactive Grid Container -->
+                <div class="grid grid-cols-9 gap-1.5 w-full max-w-[500px] aspect-square bg-slate-200 p-2.5 rounded-xl shadow-inner relative" id="garden-grid-container">
+                    
+                    <!-- Mandala Purusha Overlay Layer (Visual toggle only) -->
+                    <div id="mandala-purusha-overlay" class="absolute inset-0 pointer-events-none opacity-20 transition-all duration-300 hidden flex items-center justify-center p-6">
+                        <!-- SVG outline of seated Cosmic Purusha representing the geometric grid layout -->
+                        <svg class="w-full h-full text-emerald-900" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="0.8">
+                            <!-- Simple Cosmic Figure outline mapping to 9x9 mandala grid -->
+                            <circle cx="50" cy="50" r="42" stroke-dasharray="2,2"/>
+                            <path d="M 50 10 L 15 50 L 50 90 L 85 50 Z" />
+                            <circle cx="50" cy="20" r="4" fill="currentColor"/> <!-- Head pointing Northeast -->
+                            <path d="M 50 24 L 50 70 M 35 45 L 65 45 M 25 75 L 50 70 L 75 75" />
+                        </svg>
+                    </div>
+
+                    <!-- 81 Grid Cells filled dynamically via Javascript -->
+                </div>
+
+                <!-- Interactive Selection Helper Tooltip -->
+                <div class="mt-4 text-center">
+                    <span id="placement-indicator" class="inline-block bg-amber-50 border border-amber-200 text-amber-900 px-3.5 py-1.5 rounded-full text-xs font-medium shadow-sm">
+                        Select a plant or structure from the left sidebar, then click on any grid cell to place it.
+                    </span>
+                </div>
+            </div>
+
+            <!-- Mini stats of elements placed -->
+            <div class="bg-white rounded-xl shadow-md border border-emerald-100 p-4">
+                <h4 class="font-bold text-slate-800 text-xs uppercase tracking-wider mb-2.5">Garden Elements Inventory</h4>
+                <div class="grid grid-cols-4 gap-3 text-center" id="inventory-stats">
+                    <!-- Dynamic counters updated on placement -->
+                    <div class="bg-slate-50 p-2 rounded-lg border border-slate-100">
+                        <span class="block text-[10px] text-slate-400 uppercase tracking-widest">Plants</span>
+                        <span class="text-lg font-bold text-emerald-800" id="stat-plants">0</span>
+                    </div>
+                    <div class="bg-slate-50 p-2 rounded-lg border border-slate-100">
+                        <span class="block text-[10px] text-slate-400 uppercase tracking-widest">Water Bodies</span>
+                        <span class="text-lg font-bold text-sky-700" id="stat-water">0</span>
+                    </div>
+                    <div class="bg-slate-50 p-2 rounded-lg border border-slate-100">
+                        <span class="block text-[10px] text-slate-400 uppercase tracking-widest">Structures</span>
+                        <span class="text-lg font-bold text-amber-800" id="stat-struct">0</span>
+                    </div>
+                    <div class="bg-slate-50 p-2 rounded-lg border border-slate-100">
+                        <span class="block text-[10px] text-slate-400 uppercase tracking-widest">Compliance</span>
+                        <span class="text-lg font-bold text-green-700" id="stat-compliance">100%</span>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Right Sidebar: Report & Live AI Vastu Consultant -->
+        <aside class="lg:col-span-3 flex flex-col gap-6">
+            
+            <!-- Vastu Compliance Score Card -->
+            <div class="bg-white rounded-xl shadow-md border border-emerald-100 p-4 flex flex-col max-h-[320px]">
+                <h3 class="font-bold text-emerald-950 text-sm tracking-wide uppercase border-b border-slate-100 pb-2 flex items-center gap-2">
+                    <i data-lucide="award" class="text-amber-500 w-4 h-4"></i> Compliance Warnings & Tips
+                </h3>
+                
+                <div id="remedies-list" class="mt-3 flex-grow overflow-y-auto space-y-2.5 text-xs pr-1">
+                    <!-- Dynamic messages -->
+                    <div class="p-2.5 bg-emerald-50 text-emerald-800 rounded-lg border border-emerald-100">
+                        <strong class="block">✓ Perfect Balance</strong>
+                        Your garden is starting completely balanced and fresh. Place elements safely.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Vastu Acharya AI Consultant -->
+            <div class="bg-white rounded-xl shadow-md border border-amber-100 flex flex-col h-[380px] overflow-hidden">
+                <!-- Chat Header -->
+                <div class="bg-amber-50 border-b border-amber-100 p-3.5 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-full bg-amber-500 flex items-center justify-center text-white font-bold">
+                            🧘
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-amber-950 text-xs uppercase tracking-wide">Vastu Acharya AI</h4>
+                            <span class="text-[10px] text-amber-700 flex items-center gap-1">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block animate-pulse"></span> Offline/Online Consultant
+                            </span>
+                        </div>
+                    </div>
+                    <!-- Quick action buttons -->
+                    <button id="btn-quick-analyse" class="bg-emerald-800 hover:bg-emerald-700 text-white text-[10px] px-2.5 py-1 rounded-md font-bold transition">
+                        Quick Audit
+                    </button>
+                </div>
+
+                <!-- Chat Body messages -->
+                <div id="chat-messages" class="flex-grow p-3 overflow-y-auto space-y-3 text-xs bg-stone-50">
+                    <div class="flex gap-2">
+                        <div class="bg-amber-100 text-amber-950 p-2.5 rounded-lg max-w-[85%]">
+                            Pranam! I am your AI Vastu Consultant. I analyze your landscape layout coordinates with Vedic Vastu Shastra. Place items on the garden grid or ask me a custom question!
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chat Input form -->
+                <div class="p-2 border-t border-slate-100 bg-white flex gap-1">
+                    <input type="text" id="chat-input" placeholder="Ask about Tulsi, water fountain directions..." class="flex-grow px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-500">
+                    <button id="chat-send" class="bg-amber-500 hover:bg-amber-600 text-white p-2 px-3 rounded-lg transition flex items-center justify-center">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+    </main>
+
+    <!-- Detailed Vastu Guide Modal -->
+    <div id="modal-guide" class="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-emerald-800/20 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            <!-- Modal Header -->
+            <div class="bg-emerald-950 text-white p-5 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="compass" class="text-amber-400 w-6 h-6"></i>
+                    <h2 class="text-xl font-bold tracking-wide">Vastu Vatika Sacred Guidelines</h2>
+                </div>
+                <button id="modal-close" class="text-slate-300 hover:text-white transition p-1 rounded-lg">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+
+            <!-- Modal Content -->
+            <div class="p-6 overflow-y-auto space-y-4 text-sm text-slate-600">
+                <p>A Vastu Vatika (garden) brings dynamic harmony, peace, and abundance by aligning natural forces and elements (Apas, Agni, Prithvi, Vayu, Akasha) within specific energy sectors.</p>
+                
+                <div class="space-y-3">
+                    <h3 class="font-bold text-emerald-900 border-b border-emerald-50 pb-1">Primary Elemental Directions & Guidelines:</h3>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                        <div class="bg-sky-50 p-3 rounded-lg border border-sky-100">
+                            <h4 class="font-bold text-sky-900 flex items-center gap-1.5 text-xs uppercase tracking-wide">
+                                <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span> Northeast (NE) - Water Zone
+                            </h4>
+                            <p class="text-xs mt-1 text-slate-600 leading-relaxed">
+                                Perfect for water fountains, light flower beds, sacred plants like **Tulsi** (Holy Basil), and open green grass lawns. Avoid heavy rocks, sheds, and fire features here.
+                            </p>
+                        </div>
+
+                        <div class="bg-red-50 p-3 rounded-lg border border-red-100">
+                            <h4 class="font-bold text-red-900 flex items-center gap-1.5 text-xs uppercase tracking-wide">
+                                <span class="w-2.5 h-2.5 rounded-full bg-red-400"></span> Southeast (SE) - Fire Zone
+                            </h4>
+                            <p class="text-xs mt-1 text-slate-600 leading-relaxed">
+                                Ideal for outdoor fire pits, grills, Barbecues, red-flowering bushes (Rose, Hibiscus), or garden kitchens. Do NOT place any water bodies here to avoid elemental clash.
+                            </p>
+                        </div>
+
+                        <div class="bg-amber-50 p-3 rounded-lg border border-amber-100">
+                            <h4 class="font-bold text-amber-900 flex items-center gap-1.5 text-xs uppercase tracking-wide">
+                                <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Southwest (SW) - Earth Zone
+                            </h4>
+                            <p class="text-xs mt-1 text-slate-600 leading-relaxed">
+                                Place the tallest, heaviest trees here (Mango, Neem) to ground and stabilize energies. Rock gardens, tool sheds, or heavy stone statues are extremely auspicious here.
+                            </p>
+                        </div>
+
+                        <div class="bg-emerald-50 p-3 rounded-lg border border-emerald-100">
+                            <h4 class="font-bold text-emerald-900 flex items-center gap-1.5 text-xs uppercase tracking-wide">
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span> Northwest (NW) - Air Zone
+                            </h4>
+                            <p class="text-xs mt-1 text-slate-600 leading-relaxed">
+                                Best for aromatic plants, children's swings, wind chimes, compost bins, or pet shelters. Promotes healthy circulation and social flow.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="bg-purple-50 p-3.5 rounded-lg border border-purple-100 text-xs">
+                        <strong class="text-purple-950 block mb-1">🌌 Brahmasthan (The Sacred Center)</strong>
+                        Keep the center 3x3 tiles of your grid as open and light as possible. A single lightweight Tulsi planter is permissible, but heavy stone work, deep digging, fire structures, or tall trees are highly negative in the Brahma zone.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="bg-slate-50 p-4 border-t border-slate-100 flex justify-end">
+                <button id="modal-close-btn" class="bg-emerald-900 hover:bg-emerald-800 text-white px-5 py-2 rounded-lg font-bold text-xs transition">
+                    Understand & Start Planning
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast-message" class="fixed bottom-4 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs px-4 py-2.5 rounded-full shadow-lg z-50 transition-all duration-300 transform translate-y-20 opacity-0 pointer-events-none flex items-center gap-2">
+        <span id="toast-text">Element placed!</span>
+    </div>
+
+    <!-- Footer Copyright -->
+    <footer class="bg-emerald-950 text-emerald-300 text-center text-xs py-4 mt-8 border-t border-emerald-900">
+        <p>&copy; 2026 Vastu Vatika Sacred Architect. Seamless 9x9 Purusha Mandala Compliance System.</p>
+    </footer>
+
+    <!-- Configuration / Setup JS -->
+    <script>
+        // Catalog definitions
+        const plantCatalog = [
+            { id: 'tulsi', name: 'Sacred Tulsi', type: 'plant', icon: '🌿', size: 1, desc: 'Auspicious Holy Basil. High positive prana.', preferred: ['NE', 'N', 'E', 'Brahma'], forbidden: ['SW', 'S'] },
+            { id: 'heavy_tree', name: 'Heavy Banyan Tree', type: 'plant', icon: '🌳', size: 1, desc: 'Large dense canopy tree for stability.', preferred: ['SW', 'S', 'W'], forbidden: ['NE', 'Brahma'] },
+            { id: 'rose', name: 'Rose & Hibiscus Shrub', type: 'plant', icon: '🌹', size: 1, desc: 'Bright red flowers, Fire element friendly.', preferred: ['SE', 'E'], forbidden: ['NE'] },
+            { id: 'jasmin', name: 'Jasmine Creeper', type: 'plant', icon: '🌸', size: 1, desc: 'Sweet fragrance, pure light blossoms.', preferred: ['NE', 'NW', 'E', 'N'], forbidden: ['SW'] },
+            { id: 'aloevera', name: 'Aromatic Herbs Garden', type: 'plant', icon: '🌱', size: 1, desc: 'Medicinal plants like Aloe Vera, Mint.', preferred: ['N', 'E', 'NW'], forbidden: ['SW'] },
+            { id: 'bamboo', name: 'Decorative Bamboo', type: 'plant', icon: '🎋', size: 1, desc: 'Clean, light air filters.', preferred: ['NW', 'E'], forbidden: ['SW'] }
+        ];
+
+        const structureCatalog = [
+            { id: 'fountain', name: 'Water Fountain', type: 'water', icon: '⛲', size: 1, desc: 'Flowing water attracts wealth & calm.', preferred: ['NE', 'N', 'E'], forbidden: ['SW', 'SE', 'S'] },
+            { id: 'pond', name: 'Sacred Fish Pond', type: 'water', icon: '🌊', size: 1, desc: 'Deep water element container.', preferred: ['NE', 'N'], forbidden: ['SW', 'SE', 'S'] },
+            { id: 'firepit', name: 'Fire Pit / BBQ Grill', type: 'structure', icon: '🔥', size: 1, desc: 'Vibrant fire energy source.', preferred: ['SE', 'E'], forbidden: ['NE', 'N', 'SW'] },
+            { id: 'shed', name: 'Tool Shed', type: 'structure', icon: '🏚️', size: 1, desc: 'Heavy structural utility item.', preferred: ['SW', 'W', 'S'], forbidden: ['NE', 'Brahma'] },
+            { id: 'rock', name: 'Rock Zen Garden', type: 'structure', icon: '🪨', size: 1, desc: 'Heaviness of stone and earth structures.', preferred: ['SW', 'S'], forbidden: ['NE', 'Brahma'] },
+            { id: 'swing', name: 'Relaxing Garden Swing', type: 'structure', icon: '🎡', size: 1, desc: 'Air element generator and relaxing nook.', preferred: ['NW', 'W', 'N'], forbidden: ['SE'] }
+        ];
+
+        // State variables
+        let selectedItem = null;
+        let activeTab = 'plants';
+        let gridState = {}; // Key: cellIndex, Value: itemObject
+        let showZones = true;
+
+        // API Configuration
+        const apiKey = ""; // Runtime environments inject key if available
+
+        // Map 9x9 grid cells to directions
+        // (0,0) is North-West, (8,8) is South-East
+        function getCellDirection(row, col) {
+            if (row >= 3 && row <= 5 && col >= 3 && col <= 5) {
+                return 'Brahma'; // Central Space
+            }
+            if (row < 3) {
+                if (col < 3) return 'NW';
+                if (col >= 3 && col <= 5) return 'N';
+                return 'NE';
+            } else if (row >= 3 && row <= 5) {
+                if (col < 3) return 'W';
+                return 'E';
+            } else {
+                if (col < 3) return 'SW';
+                if (col >= 3 && col <= 5) return 'S';
+                return 'SE';
+            }
+        }
+
+        // Color coding for direction zones
+        function getZoneColorClass(direction) {
+            switch(direction) {
+                case 'NE': return 'bg-sky-50 border-sky-100 text-sky-800'; // Water
+                case 'N': return 'bg-sky-50/50 border-sky-100 text-sky-700'; // Water/Wealth
+                case 'NW': return 'bg-emerald-50 border-emerald-100 text-emerald-800'; // Air
+                case 'W': return 'bg-slate-50 border-slate-200 text-slate-700'; // Air/Space
+                case 'E': return 'bg-green-50/40 border-green-100 text-green-800'; // Light/Sun
+                case 'SE': return 'bg-red-50 border-red-100 text-red-800'; // Fire
+                case 'S': return 'bg-amber-50/50 border-amber-100 text-amber-800'; // Earth/Yama
+                case 'SW': return 'bg-amber-100/50 border-amber-200 text-amber-900'; // Heavy Earth
+                case 'Brahma': return 'bg-purple-50/60 border-purple-100 text-purple-900'; // Space
+                default: return 'bg-white';
+            }
+        }
+
+        // Initialize UI Elements
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            setupCatalog();
+            renderGrid();
+            setupEventListeners();
+            calculateVastuScore();
+            
+            // Auto open guide modal on first load to aid setup
+            setTimeout(() => {
+                document.getElementById('modal-guide').classList.remove('hidden');
+            }, 500);
+        });
+
+        // Setup Catalog views
+        function setupCatalog() {
+            const plantsContainer = document.getElementById('catalog-plants');
+            const structuresContainer = document.getElementById('catalog-structures');
+
+            plantsContainer.innerHTML = plantCatalog.map(item => getCatalogHtml(item)).join('');
+            structuresContainer.innerHTML = structureCatalog.map(item => getCatalogHtml(item)).join('');
+
+            // Click Handlers for Catalog Items
+            document.querySelectorAll('.catalog-item').forEach(el => {
+                el.addEventListener('click', () => {
+                    document.querySelectorAll('.catalog-item').forEach(item => item.classList.remove('border-amber-500', 'bg-amber-50/50'));
+                    el.classList.add('border-amber-500', 'bg-amber-50/50');
+                    const itemId = el.dataset.id;
+                    const itemType = el.dataset.type;
+                    
+                    selectedItem = [...plantCatalog, ...structureCatalog].find(x => x.id === itemId);
+                    document.getElementById('placement-indicator').innerHTML = `
+                        Active Element: <span class="font-bold text-amber-700">${selectedItem.icon} ${selectedItem.name}</span>. Click on any grid cell above to place it.
+                    `;
+                });
+            });
+        }
+
+        function getCatalogHtml(item) {
+            return `
+                <div class="catalog-item p-2.5 border border-slate-200 rounded-lg cursor-pointer hover:border-emerald-500 hover:bg-slate-50 transition text-left flex gap-3 items-center" data-id="${item.id}" data-type="${item.type}">
+                    <span class="text-2xl">${item.icon}</span>
+                    <div class="flex-grow min-w-0">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-bold text-xs text-slate-800 truncate">${item.name}</h4>
+                            <span class="text-[9px] bg-emerald-50 text-emerald-800 px-1 rounded font-bold uppercase">${item.type}</span>
+                        </div>
+                        <p class="text-[10px] text-slate-500 truncate mt-0.5">${item.desc}</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Render the Grid
+        function renderGrid() {
+            const gridContainer = document.getElementById('garden-grid-container');
+            // Clean previous cells
+            const existingCells = gridContainer.querySelectorAll('.vastu-grid-cell');
+            existingCells.forEach(cell => cell.remove());
+
+            for (let r = 0; r < 9; r++) {
+                for (let c = 0; c < 9; c++) {
+                    const index = r * 9 + c;
+                    const direction = getCellDirection(r, c);
+                    const zoneBgClass = showZones ? getZoneColorClass(direction) : 'bg-white border-slate-200';
+                    
+                    const cell = document.createElement('div');
+                    cell.className = `vastu-grid-cell ${zoneBgClass} border flex flex-col items-center justify-center relative cursor-pointer select-none h-11 w-11 text-center rounded-md text-xs relative overflow-hidden`;
+                    cell.dataset.index = index;
+                    cell.dataset.row = r;
+                    cell.dataset.col = c;
+                    cell.dataset.direction = direction;
+
+                    // Direction inner text subtle cue
+                    if (r % 3 === 1 && c % 3 === 1) {
+                        cell.innerHTML += `<span class="absolute bottom-0 right-0 text-[7px] text-slate-400 font-bold opacity-60 uppercase p-0.5">${direction}</span>`;
+                    }
+
+                    // Render existing item if placed
+                    if (gridState[index]) {
+                        const item = gridState[index];
+                        cell.innerHTML = `
+                            <span class="text-xl z-20 transform scale-110 select-none pointer-events-none">${item.icon}</span>
+                            <span class="absolute bottom-0 right-0 left-0 bg-slate-900/60 text-[7px] text-white py-0.5 truncate text-center z-10 font-bold pointer-events-none">${item.name.split(' ')[0]}</span>
+                            <button class="absolute top-0 right-0 bg-red-500 hover:bg-red-600 text-white rounded-full w-3.5 h-3.5 flex items-center justify-center text-[8px] z-30 transition opacity-0 hover:opacity-100 delete-btn" data-index="${index}">&times;</button>
+                        `;
+                    }
+
+                    gridContainer.appendChild(cell);
+                }
+            }
+
+            // Bind Cell clicks
+            document.querySelectorAll('.vastu-grid-cell').forEach(cell => {
+                cell.addEventListener('click', (e) => {
+                    const index = cell.dataset.index;
+                    
+                    // If clicking delete button, handle deletion
+                    if (e.target.classList.contains('delete-btn')) {
+                        delete gridState[index];
+                        renderGrid();
+                        calculateVastuScore();
+                        showToast("Element removed!");
+                        return;
+                    }
+
+                    if (selectedItem) {
+                        // Place selected item
+                        gridState[index] = { ...selectedItem };
+                        renderGrid();
+                        calculateVastuScore();
+                        showToast(`Placed ${selectedItem.name} inside ${cell.dataset.direction} zone!`);
+                    } else {
+                        // Select existing item to view/delete on mobile easily
+                        if (gridState[index]) {
+                            const confirmDel = confirm(`Do you want to remove ${gridState[index].name} from this cell?`);
+                            if (confirmDel) {
+                                delete gridState[index];
+                                renderGrid();
+                                calculateVastuScore();
+                                showToast("Element removed!");
+                            }
+                        } else {
+                            showToast("Select an element from the catalog first.");
+                        }
+                    }
+                });
+            });
+        }
+
+        // Calculate and audit Vastu compliance score
+        function calculateVastuScore() {
+            let baseScore = 100;
+            const remediesList = document.getElementById('remedies-list');
+            remediesList.innerHTML = '';
+            
+            const messages = [];
+            let plantCount = 0;
+            let waterCount = 0;
+            let structCount = 0;
+
+            // Audit variables
+            let wrongWaterInSW = false;
+            let wrongWaterInSE = false;
+            let wrongFireInNE = false;
+            let heavyInNEOrBrahma = false;
+            let lightInSW = false;
+            let wrongWasteInNE = false;
+
+            // Simple iteration to score placements
+            Object.entries(gridState).forEach(([index, item]) => {
+                const cellIndex = parseInt(index);
+                const row = Math.floor(cellIndex / 9);
+                const col = cellIndex % 9;
+                const dir = getCellDirection(row, col);
+
+                if (item.type === 'plant') plantCount++;
+                if (item.type === 'water') waterCount++;
+                if (item.type === 'structure') structCount++;
+
+                const isPreferred = item.preferred.includes(dir);
+                const isForbidden = item.forbidden.includes(dir);
+
+                if (isForbidden) {
+                    baseScore -= 15;
+                    if (item.id === 'fountain' || item.id === 'pond') {
+                        if (dir === 'SW') wrongWaterInSW = true;
+                        if (dir === 'SE') wrongWaterInSE = true;
+                    }
+                    if (item.id === 'firepit' && dir === 'NE') {
+                        wrongFireInNE = true;
+                    }
+                    if ((item.id === 'heavy_tree' || item.id === 'rock') && (dir === 'NE' || dir === 'Brahma')) {
+                        heavyInNEOrBrahma = true;
+                    }
+                    if (item.id === 'compost' && dir === 'NE') {
+                        wrongWasteInNE = true;
+                    }
+                    messages.push({
+                        type: 'error',
+                        text: `⚠️ **Vastu clash!** ${item.icon} ${item.name} is placed in the forbidden **${dir}** sector. This creates element conflict.`
+                    });
+                } else if (!isPreferred) {
+                    baseScore -= 5;
+                    messages.push({
+                        type: 'warning',
+                        text: `⚠️ **Sub-optimal:** ${item.icon} ${item.name} placed in **${dir}**. Better placed in ${item.preferred.join('/')}.`
+                    });
+                } else {
+                    // Good placement bonus (neutralizes minor defaults)
+                    baseScore = Math.min(100, baseScore + 2);
+                }
+            });
+
+            // Adjust minimum limit
+            baseScore = Math.max(0, Math.min(100, baseScore));
+
+            // Populate Inventory Statistics
+            document.getElementById('stat-plants').innerText = plantCount;
+            document.getElementById('stat-water').innerText = waterCount;
+            document.getElementById('stat-struct').innerText = structCount;
+            document.getElementById('stat-compliance').innerText = `${baseScore}%`;
+
+            // UI updates for Vastu Score value display
+            const scoreVal = document.getElementById('score-value');
+            scoreVal.innerText = baseScore;
+
+            const scoreEmoji = document.getElementById('score-emoji');
+            const scoreRing = document.getElementById('score-ring');
+            
+            if (baseScore >= 90) {
+                scoreEmoji.innerText = '🌸';
+                scoreVal.className = "text-2xl font-extrabold text-amber-400";
+                scoreRing.className = "w-12 h-12 rounded-full border-4 border-green-500 flex items-center justify-center relative";
+            } else if (baseScore >= 70) {
+                scoreEmoji.innerText = '🌿';
+                scoreVal.className = "text-2xl font-extrabold text-amber-200";
+                scoreRing.className = "w-12 h-12 rounded-full border-4 border-amber-500 flex items-center justify-center relative";
+            } else {
+                scoreEmoji.innerText = '⚠️';
+                scoreVal.className = "text-2xl font-extrabold text-red-400";
+                scoreRing.className = "w-12 h-12 rounded-full border-4 border-red-500 flex items-center justify-center relative";
+            }
+
+            // Output warnings / Success tips
+            if (messages.length === 0) {
+                remediesList.innerHTML = `
+                    <div class="p-3 bg-green-50 text-green-800 rounded-lg border border-green-100 flex gap-2 items-start">
+                        <i data-lucide="check-circle" class="w-4 h-4 shrink-0 mt-0.5 text-green-600"></i>
+                        <div>
+                            <strong class="block text-xs">Vastu Harmonized!</strong>
+                            <p class="text-[10px] text-green-700">Perfect elemental flow. The current empty canvas or ideal item placement maintains maximum positive Prana energy flow.</p>
+                        </div>
+                    </div>
+                `;
+            } else {
+                messages.forEach(msg => {
+                    const isError = msg.type === 'error';
+                    const bgClass = isError ? 'bg-red-50 border-red-100 text-red-900' : 'bg-amber-50 border-amber-100 text-amber-950';
+                    const icon = isError ? 'alert-triangle' : 'info';
+                    const iconColor = isError ? 'text-red-500' : 'text-amber-500';
+
+                    remediesList.innerHTML += `
+                        <div class="p-2.5 ${bgClass} rounded-lg border flex gap-2 items-start">
+                            <i data-lucide="${icon}" class="w-4 h-4 shrink-0 mt-0.5 ${iconColor}"></i>
+                            <div class="text-[11px] leading-relaxed">
+                                ${msg.text}
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+            lucide.createIcons();
+        }
+
+        // Event listener setup
+        function setupEventListeners() {
+            // Tab switching
+            document.getElementById('tab-plants').addEventListener('click', () => {
+                switchTab('plants');
+            });
+            document.getElementById('tab-structures').addEventListener('click', () => {
+                switchTab('structures');
+            });
+
+            // Toggle element overlays
+            document.getElementById('toggle-zones').addEventListener('change', (e) => {
+                showZones = e.target.checked;
+                renderGrid();
+            });
+
+            // Toggle Mandala Purusha overlay
+            document.getElementById('toggle-mandala').addEventListener('change', (e) => {
+                const overlay = document.getElementById('mandala-purusha-overlay');
+                if (e.target.checked) {
+                    overlay.classList.remove('hidden');
+                } else {
+                    overlay.classList.add('hidden');
+                }
+            });
+
+            // Reset Board
+            document.getElementById('btn-reset').addEventListener('click', () => {
+                if (confirm("Are you sure you want to completely clear and start your Vastu Vatika design again?")) {
+                    gridState = {};
+                    selectedItem = null;
+                    document.getElementById('placement-indicator').innerHTML = `Select a plant or structure from the left sidebar, then click on any grid cell to place it.`;
+                    document.querySelectorAll('.catalog-item').forEach(item => item.classList.remove('border-amber-500', 'bg-amber-50/50'));
+                    renderGrid();
+                    calculateVastuScore();
+                    showToast("Garden reset successfully!");
+                }
+            });
+
+            // Modals
+            document.getElementById('btn-guide').addEventListener('click', () => {
+                document.getElementById('modal-guide').classList.remove('hidden');
+            });
+            document.getElementById('modal-close').addEventListener('click', () => {
+                document.getElementById('modal-guide').classList.add('hidden');
+            });
+            document.getElementById('modal-close-btn').addEventListener('click', () => {
+                document.getElementById('modal-guide').classList.add('hidden');
+            });
+
+            // Chat Assistant triggers
+            document.getElementById('chat-send').addEventListener('click', handleChatSubmit);
+            document.getElementById('chat-input').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') handleChatSubmit();
+            });
+            document.getElementById('btn-quick-analyse').addEventListener('click', triggerVastuAuditAnalysis);
+        }
+
+        function switchTab(tab) {
+            activeTab = tab;
+            const tabPlants = document.getElementById('tab-plants');
+            const tabStruct = document.getElementById('tab-structures');
+            const catPlants = document.getElementById('catalog-plants');
+            const catStruct = document.getElementById('catalog-structures');
+
+            if (tab === 'plants') {
+                tabPlants.className = "cat-tab px-3 py-1.5 text-xs font-semibold rounded-md transition bg-emerald-700 text-white shadow-sm";
+                tabStruct.className = "cat-tab px-3 py-1.5 text-xs font-semibold rounded-md transition text-slate-600 hover:bg-white/50";
+                catPlants.classList.remove('hidden');
+                catStruct.classList.add('hidden');
+            } else {
+                tabStruct.className = "cat-tab px-3 py-1.5 text-xs font-semibold rounded-md transition bg-emerald-700 text-white shadow-sm";
+                tabPlants.className = "cat-tab px-3 py-1.5 text-xs font-semibold rounded-md transition text-slate-600 hover:bg-white/50";
+                catStruct.classList.remove('hidden');
+                catPlants.classList.add('hidden');
+            }
+        }
+
+        function showToast(text) {
+            const toast = document.getElementById('toast-message');
+            const toastText = document.getElementById('toast-text');
+            toastText.innerText = text;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // --- GEMINI 2.5 FLASH CONSULTANT INTEGRATION ---
+        
+        async function queryGeminiAPI(promptText) {
+            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            const systemPrompt = `You are Vastu Acharya, a wise and highly experienced consultant specializing in Indian Vastu Shastra for architecture, landscape design, and gardens (Vastu Vatika). 
+            You explain complex architectural energy principles in simple, warm, clear, and reassuring ways, occasionally using Sanskrit slokas or references appropriately. 
+            Keep your responses concise, focused on gardening/construction guidelines (around 2-4 sentences or short bullet points), and always recommend specific placement improvements or solutions based on standard directional rules.`;
+
+            const payload = {
+                contents: [{ parts: [{ text: promptText }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] }
+            };
+
+            // Exponential backoff mechanism (retry up to 5 times)
+            let delay = 1000;
+            for (let i = 0; i < 5; i++) {
+                try {
+                    const response = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (response.ok) {
+                        const data = await response.json();
+                        return data.candidates?.[0]?.content?.parts?.[0]?.text || "Pranam. I read your message, but the celestial answers were unclear. Let us try again.";
+                    }
+                } catch (err) {
+                    // Do not log retry failures to console as per rule
+                }
+                await new Promise(resolve => setTimeout(resolve, delay));
+                delay *= 2;
+            }
+            throw new Error("Failed after 5 retries");
+        }
+
+        // Live Chat Handler
+        async function handleChatSubmit() {
+            const chatInput = document.getElementById('chat-input');
+            const question = chatInput.value.trim();
+            if (!question) return;
+
+            // Display user message
+            addChatMessage(question, 'user');
+            chatInput.value = '';
+
+            // Loading state
+            const loadingId = addChatMessage("Let me consult the celestial Purusha Mandala layouts...", 'bot', true);
+
+            // Construct design context to pass along
+            const placedElementsSummary = Object.entries(gridState).map(([idx, item]) => {
+                const cellIndex = parseInt(idx);
+                const r = Math.floor(cellIndex / 9);
+                const c = cellIndex % 9;
+                return `${item.name} at (${r},${c}) inside ${getCellDirection(r,c)} direction`;
+            }).join(', ');
+
+            const promptContext = `
+                The user has placed the following elements in their 9x9 Vastu Garden Grid:
+                [${placedElementsSummary || 'No elements placed yet'}]
+                
+                User question: "${question}"
+                
+                Please reply with specific garden Vastu advice based on this layout and their question.
+            `;
+
+            try {
+                let answer;
+                if (apiKey) {
+                    answer = await queryGeminiAPI(promptContext);
+                } else {
+                    // Smart Offline Fallback Simulator if API Key is empty at start
+                    answer = getSimulatedVastuResponse(question, placedElementsSummary);
+                }
+                removeLoadingMessage(loadingId);
+                addChatMessage(answer, 'bot');
+            } catch (error) {
+                removeLoadingMessage(loadingId);
+                addChatMessage("Pranam, local grid alignments are heavy right now. Please verify your connection or try again shortly. Let's adjust your elements manually in the meantime!", 'bot');
+            }
+        }
+
+        // Trigger detailed Vastu layout audit
+        function triggerVastuAuditAnalysis() {
+            const placedElementsSummary = Object.entries(gridState).map(([idx, item]) => {
+                const cellIndex = parseInt(idx);
+                const r = Math.floor(cellIndex / 9);
+                const c = cellIndex % 9;
+                return `${item.name} placed in ${getCellDirection(r,c)} zone`;
+            }).join(', ');
+
+            const score = document.getElementById('score-value').innerText;
+            const message = `Please perform a formal Vastu audit on my garden. The current score is ${score}/100 and I have placed: [${placedElementsSummary || 'nothing yet'}]. Please provide a checklist or high-impact recommendations to bring it closer to 100% compliance.`;
+            
+            addChatMessage("Vastu Purusha Mandala Audit Requested.", 'user');
+            const loadingId = addChatMessage("Preparing formal landscape audit...", 'bot', true);
+
+            setTimeout(async () => {
+                try {
+                    let answer;
+                    if (apiKey) {
+                        answer = await queryGeminiAPI(message);
+                    } else {
+                        answer = getSimulatedAuditResponse(placedElementsSummary, score);
+                    }
+                    removeLoadingMessage(loadingId);
+                    addChatMessage(answer, 'bot');
+                } catch (e) {
+                    removeLoadingMessage(loadingId);
+                    addChatMessage("Vastu connection is currently offline. Please move any Water Elements to the North-East and Heavy Trees/Rock Gardens to the South-West to automatically maximize your score!", 'bot');
+                }
+            }, 800);
+        }
+
+        function addChatMessage(text, sender, isLoading = false) {
+            const chatBody = document.getElementById('chat-messages');
+            const messageDiv = document.createElement('div');
+            const id = 'msg-' + Math.random().toString(36).substring(2, 9);
+            messageDiv.id = id;
+            
+            if (sender === 'user') {
+                messageDiv.className = "flex justify-end gap-2";
+                messageDiv.innerHTML = `
+                    <div class="bg-emerald-800 text-white p-2.5 rounded-lg max-w-[85%]">
+                        ${text}
+                    </div>
+                `;
+            } else {
+                messageDiv.className = "flex gap-2";
+                messageDiv.innerHTML = `
+                    <div class="bg-amber-100 text-amber-950 p-2.5 rounded-lg max-w-[85%] ${isLoading ? 'animate-pulse' : ''}">
+                        ${text}
+                    </div>
+                `;
+            }
+            chatBody.appendChild(messageDiv);
+            chatBody.scrollTop = chatBody.scrollHeight;
+            return id;
+        }
+
+        function removeLoadingMessage(id) {
+            const msg = document.getElementById(id);
+            if (msg) msg.remove();
+        }
+
+        // Smart Vastu Response Simulator (offline fallback)
+        function getSimulatedVastuResponse(question, layout) {
+            const q = question.toLowerCase();
+            if (q.includes('tulsi')) {
+                return "🌿 *Tulsi (Holy Basil)* holds pure Devata energy. Always plant Tulsi in the Northeast (Ishanya), North, or East of your garden. Avoid South and Southwest entirely, as this conflicts with the fire and heavy earth vectors.";
+            }
+            if (q.includes('fountain') || q.includes('water') || q.includes('pond')) {
+                return "⛲ *Apas (Water Element)* signifies the flow of wealth, luck, and clarity. Flowing water like fountains must belong to the Northeast (NE). If placed in Southeast (Fire) or Southwest (Earth), it can disrupt mental peace and family stability.";
+            }
+            if (q.includes('tree') || q.includes('tall') || q.includes('heavy')) {
+                return "🌳 Tall and heavy canopy trees represent *Prithvi (Earth element)* and should ground the Southwest (SW) sector of your garden. Putting heavy trees in the Northeast blocks healing morning sunlight (Aditya) and positive cosmic waves.";
+            }
+            if (q.includes('fire') || q.includes('barbecue') || q.includes('bbq') || q.includes('grill')) {
+                return "🔥 *Agni (Fire Element)* controls metabolic force. Place your barbecue, fire pit, or garden kitchen strictly in the Southeast (SE) corner. Ensure there is at least a safe distance from water bodies to prevent elemental clashing.";
+            }
+            if (q.includes('swing') || q.includes('wind')) {
+                return "🎡 Swings, moving hammocks, and wind chimes represents *Vayu (Air Element)*. Placing them in the Northwest (NW) ensures positive wind-energy flow, welcoming wonderful social relationships and guests.";
+            }
+            return "Pranam. To bring peaceful cosmic Prana to your home, strive to keep the center (Brahmasthan) open. Place water elements in the Northeast, heavy rocks and big trees in the Southwest, and fire pits in the Southeast. How else can I guide your garden design today?";
+        }
+
+        function getSimulatedAuditResponse(layout, score) {
+            let advice = `### Vastu Vatika Design Audit Report\n*Current Score: ${score}/100*\n\n`;
+            
+            if (parseInt(score) === 100) {
+                advice += "🌟 Excellent work! Your garden layout currently displays perfect elemental harmony. The Northeast water currents flow peacefully, the Southwest is fully grounded, and the Brahmasthan center remains open and spacious. Continue creating paths around this structure!";
+            } else {
+                advice += "📋 **Actionable Vedic Adjustments Checklist:**\n";
+                advice += "1. **Northeast (NE):** Ensure a water fountain or fish pond is placed here. Avoid any fire or heavy storage structures in this corner.\n";
+                advice += "2. **Southwest (SW):** Keep this corner the heaviest. Place heavy rocks, tool sheds, or big trees (Banyan, Mango) here to stabilize family energy.\n";
+                advice += "3. **Center (Brahmasthan):** Keep the middle cells completely empty and flat. No heavy benches or tall structures should block this core grid.";
+            }
+            return advice;
+        }
+    </script>
+</body>
+</html>
